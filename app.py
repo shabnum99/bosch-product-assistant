@@ -42,9 +42,14 @@ def get_all_models_map():
   conn.close()
   model_map = {}
   for r in rows:
-    m = str(r["model_number"]).strip().upper()
+    item = dict(r)
+    sku_str = str(item["sku"]).strip().zfill(10)
+    item["sku"] = sku_str
+    m = str(item["model_number"]).strip().upper()
     if m:
-      model_map.setdefault(m, []).append(dict(r))
+      model_map.setdefault(m, []).append(item)
+    if sku_str:
+      model_map.setdefault(sku_str, []).append(item)
   return model_map
 
 
@@ -52,17 +57,19 @@ MODELS_MAP = get_all_models_map()
 
 
 def extract_mentioned_products(text: str):
-  """Find all catalog variants whose model numbers appear in the assistant's reply."""
+  """Find all catalog variants whose model numbers or SKUs appear in the assistant's reply."""
   tokens = set(re.findall(r"\b[A-Z0-9][A-Z0-9\-]{2,}\b", text.upper()))
   matched = []
   seen_skus = set()
   for tok in tokens:
-    if tok in MODELS_MAP:
-      for variant in MODELS_MAP[tok]:
+    lookup = tok.zfill(10) if tok.isdigit() and len(tok) in (9, 10) else tok
+    if lookup in MODELS_MAP:
+      for variant in MODELS_MAP[lookup]:
         if variant["sku"] not in seen_skus:
           matched.append(variant)
           seen_skus.add(variant["sku"])
   return matched[:6]
+
 
 
 def render_product_cards(products):
