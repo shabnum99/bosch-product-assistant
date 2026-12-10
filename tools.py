@@ -14,6 +14,7 @@ def get_db():
 def search_products(
     query: str,
     brand: str = "",
+    category: str = "",
     voltage_v: float = 0,
     max_price: float = 0,
     max_weight_lbs: float = 0,
@@ -32,6 +33,7 @@ def search_products(
     Args:
         query: Natural language description of tool or use case (e.g. '18v circular saw').
         brand: Optional brand filter ('Bosch', 'Dremel', 'RotoZip', 'CST/berger').
+        category: Optional top-level category filter ('Power Tools', 'Measuring Tools', 'Hand Tools', 'Batteries & Chargers', 'Accessories'). Use 'Power Tools' when the user asks for a tool like a drill or saw rather than bits or blades.
         voltage_v: Optional voltage filter (12, 18, 120). Use 0 to ignore.
         max_price: Optional maximum MSRP in USD. Use 0 to ignore.
         max_weight_lbs: Optional maximum tool weight in lbs. Use 0 to ignore.
@@ -52,6 +54,9 @@ def search_products(
     if brand:
         conditions.append("LOWER(brand) LIKE ?")
         params.append(f"%{brand.lower()}%")
+    if category:
+       conditions.append("LOWER(category) LIKE ?")
+       params.append(f"%{category.lower()}%")
     if voltage_v > 0:
         conditions.append("CAST(voltage_v AS INTEGER) = ?")
         params.append(int(voltage_v))
